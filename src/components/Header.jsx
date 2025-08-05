@@ -6,7 +6,7 @@ const Header = ({ title, subtitle, icon }) => {
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      className="mb-8  text-center px-4"
+      className="mb-8 text-center px-4"
     >
       <motion.div
         initial={{ opacity: 0, x: -20 }}
@@ -29,6 +29,7 @@ const Header = ({ title, subtitle, icon }) => {
             {icon}
           </motion.div>
         )}
+
         <h1 className="text-3xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 text-transparent bg-clip-text">
           {title}
         </h1>

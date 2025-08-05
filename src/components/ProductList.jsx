@@ -1,21 +1,22 @@
 import React, { useEffect, useState, Fragment } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import ReactPaginate from "react-paginate";
-import { 
-  loadProductsFromLocal, 
-  SetPerPage, 
-  SetCurrentPage, 
-  SetSearchTerm 
+import {
+  loadProductsFromLocal,
+  SetPerPage,
+  SetCurrentPage,
+  SetSearchTerm,
 } from "../redux/state-slice/productSlice";
 import { useCombobox } from "downshift";
 import { motion, AnimatePresence } from "framer-motion";
 
+// Custom debounce hook for search input optimization
 function useDebounce(value, delay) {
   const [debounced, setDebounced] = useState(value);
 
   useEffect(() => {
-    const handler = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(handler);
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
   }, [value, delay]);
 
   return debounced;
@@ -25,17 +26,25 @@ const perPageOptions = [5, 10, 20, 50];
 
 const ProductList = () => {
   const dispatch = useDispatch();
-  const { filteredProducts, total, currentPage, perPage, loading, error } = useSelector(
-    (state) => state.product
-  );
+
+  const {
+    filteredProducts,
+    total,
+    currentPage,
+    perPage,
+    loading,
+    error,
+  } = useSelector((state) => state.product);
 
   const [searchTerm, setSearchTermLocal] = useState("");
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
+  // Load products once on mount
   useEffect(() => {
     dispatch(loadProductsFromLocal());
   }, [dispatch]);
 
+  // Dispatch search term on debounce
   useEffect(() => {
     dispatch(SetSearchTerm(debouncedSearchTerm));
   }, [debouncedSearchTerm, dispatch]);
@@ -46,6 +55,7 @@ const ProductList = () => {
     dispatch(SetCurrentPage(event.selected + 1));
   };
 
+  // Downshift combobox setup for items per page selection
   const {
     isOpen,
     getToggleButtonProps,
@@ -58,31 +68,32 @@ const ProductList = () => {
     items: perPageOptions,
     selectedItem: perPage,
     onSelectedItemChange: ({ selectedItem }) => {
-      if (selectedItem) {
-        dispatch(SetPerPage(selectedItem));
-      }
+      if (selectedItem) dispatch(SetPerPage(selectedItem));
     },
   });
 
-  // Slice the products for current page
+  // Calculate current page's products slice
   const startIndex = (currentPage - 1) * perPage;
-  const currentProducts = filteredProducts.slice(startIndex, startIndex + perPage);
+  const currentProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + perPage
+  );
 
   return (
     <Fragment>
       <div className="p-4 sm:p-6 max-w-7xl mx-auto rounded-lg shadow-lg bg-gradient-to-br from-[#0a0f2c] via-[#0e1b40] to-[#081028] text-white">
+        {/* Total count display */}
         <div className="flex justify-end pb-3 ">
           <p className="text-sm text-gray-400">Total: {total} products</p>
         </div>
 
+        {/* Search input and perPage selector */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
           <input
             type="text"
             placeholder="🔍 Search products..."
             value={searchTerm}
-            onChange={(e) => {
-              setSearchTermLocal(e.target.value);
-            }}
+            onChange={(e) => setSearchTermLocal(e.target.value)}
             className="w-full md:w-1/2 rounded-md px-4 py-2 bg-[#131b3a] border border-[#2b3b69] text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-lg"
           />
 
@@ -135,6 +146,7 @@ const ProductList = () => {
           </div>
         </div>
 
+        {/* Product list content */}
         <AnimatePresence mode="wait">
           {loading ? (
             <motion.p
@@ -180,33 +192,58 @@ const ProductList = () => {
               <table className="min-w-full border-collapse">
                 <thead className="bg-[#1e2d5a] uppercase tracking-wide">
                   <tr>
-                    {["ID", "Title", "Price", "Special Price", "Category", "Brand", "Stock", "Image"].map(
-                      (h) => (
-                        <th
-                          key={h}
-                          className="px-6 py-3 text-left text-sm font-semibold text-gray-200"
-                        >
-                          {h}
-                        </th>
-                      )
-                    )}
+                    {[
+                      "ID",
+                      "Title",
+                      "Price",
+                      "Special Price",
+                      "Category",
+                      "Brand",
+                      "Stock",
+                      "Image",
+                    ].map((header) => (
+                      <th
+                        key={header}
+                        className="px-6 py-3 text-left text-sm font-semibold text-gray-200"
+                      >
+                        {header}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
 
                 <tbody>
                   {currentProducts.map(
-                    ({ id, title, price, special_price, category, brand, stock, image }) => (
-                      <tr key={id} className="hover:bg-[#162447] transition-colors">
+                    ({
+                      id,
+                      title,
+                      price,
+                      special_price,
+                      category,
+                      brand,
+                      stock,
+                      image,
+                    }) => (
+                      <tr
+                        key={id}
+                        className="hover:bg-[#162447] transition-colors"
+                      >
                         <td className="px-6 py-4 text-sm">{id}</td>
                         <td className="px-6 py-4 text-sm font-medium">{title}</td>
                         <td className="px-6 py-4 text-sm">${price}</td>
-                        <td className="px-6 py-4 text-sm">{special_price ? `$${special_price}` : "-"}</td>
+                        <td className="px-6 py-4 text-sm">
+                          {special_price ? `$${special_price}` : "-"}
+                        </td>
                         <td className="px-6 py-4 text-sm">{category}</td>
                         <td className="px-6 py-4 text-sm">{brand}</td>
                         <td className="px-6 py-4 text-sm">{stock}</td>
                         <td className="px-6 py-4">
                           {image ? (
-                            <img src={image} alt={title} className="h-10 w-10 object-cover rounded" />
+                            <img
+                              src={image}
+                              alt={title}
+                              className="h-10 w-10 object-cover rounded"
+                            />
                           ) : (
                             <span className="text-gray-500">No Image</span>
                           )}
@@ -220,6 +257,7 @@ const ProductList = () => {
           )}
         </AnimatePresence>
 
+        {/* Pagination */}
         {pageCount > 0 && (
           <motion.div
             className="mt-8 flex mb-12 justify-center flex-wrap gap-2"
